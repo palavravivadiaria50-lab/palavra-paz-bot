@@ -65,17 +65,21 @@ jobs:
           Write-Host "Executando video curto para slot: $slot (YT_DRY_RUN=$env:YOUTUBE_DRY_RUN | TT_DRY_RUN=$env:TIKTOK_DRY_RUN)"
           python -u src/video_publisher.py --slot $slot
 
-      - name: Commit e push do historico de videos Pixabay
+      - name: Commit e push do historico de videos e dados semanais
         if: always()
         shell: pwsh
         run: |
           git config user.name "jorgecesar"
           git config user.email "jorginho_cesar@hotmail.com"
-          if (Test-Path data/historico_videos.json) {
-            git add data/historico_videos.json
-            $status = git status --porcelain
-            if ($status) {
-              git commit -m "chore: atualiza historico de videos Pixabay [skip netlify]"
-              git push
+          foreach ($f in @("data/historico_videos.json", "data/historico_versiculos.json", "data/historico_devocionais.json", "data/weekly_batch.json")) {
+            if (Test-Path $f) {
+              git add $f
             }
+          }
+          $status = git status --porcelain
+          if ($status) {
+            git commit -m "chore: atualiza historico de videos e dados semanais [skip netlify]"
+            git push
+          } else {
+            Write-Host "Sem alteracoes em data/ para commitar."
           }

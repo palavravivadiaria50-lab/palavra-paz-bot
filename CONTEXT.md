@@ -1,6 +1,6 @@
 # CONTEXT.md — Dossiê Vivo do Projeto (`palavra-paz-bot` / `@palavraepaz.oficial`)
 
-> **Última atualização:** 23/11/2026 — Este arquivo é o dossiê vivo oficial do projeto. Deve ser atualizado ao final de toda execução/conversa relevante e revisado antes de qualquer alteração.
+> **Última atualização:** 10/12/2026 — Este arquivo é o dossiê vivo oficial do projeto. Deve ser atualizado ao final de toda execução/conversa relevante e revisado antes de qualquer alteração. (Handoff rápido em `HANDOFF.md` e regras automáticas em `.agent/rules/`).
 
 ## 1. Diretrizes Permanentes do Projeto (`@palavraepaz.oficial`)
 1. **Deus ao centro de tudo:** Em qualquer versículo, devocional, frase motivacional ou vídeo, Deus e Jesus Cristo devem ser apresentados como o centro e a resposta para todas as situações (nunca autoajuda secular sem Deus).
@@ -31,10 +31,10 @@
 ---
 
 ## 3. Motores e Recursos Prontos
-- **Conteúdo (`src/content_generator.py`):** Base literal NTLH (`data/biblia_ntlh.json`), anti-repetição (`data/historico_versiculos.json`), inteligência de contexto semanal (`get_weekly_context()` em `America/Sao_Paulo`), e CTA discreto garantido (`ensure_subtle_cta`) em `palavra_animo` e `devocional_noite`.
-- **Cards (`src/card_renderer.py`):** `papel_minimalista`, `foto_aesthetic` (`GaussianBlur(5)`, overlay quente `RGBA(20,15,10,120)`, vinheta, `#FCFAF6`) e `palavra_animo` editorial, com auto-cleanup de fotos temporárias da Pixabay.
+- **Conteúdo (`src/content_generator.py`):** Base literal NTLH (`data/biblia_ntlh.json`), expiração semanal automática via `semana_iso` (`YYYY-Www` em `America/Sao_Paulo`), anti-repetição anual de versículos (`data/historico_versiculos.json`, últimos 500 no prompt + `set()` completo em Python) e de títulos devocionais (`data/historico_devocionais.json`), fallback curado (`FALLBACK_CURADO` + varredura segura NTLH), fallback Gemini (`gemini-2.5-flash` → `gemini-3-flash-preview` via `curl.exe`), inteligência de contexto semanal (`get_weekly_context()`), e CTA discreto garantido (`ensure_subtle_cta`) em `palavra_animo` e `devocional_noite`. Persistência automática dos JSONs no GitHub Actions (`daily_posts.yml` e `daily_videos.yml`) com `[skip netlify]`.
+- **Cards (`src/card_renderer.py`):** `papel_minimalista`, `foto_aesthetic` (`GaussianBlur(5)`, overlay quente `RGBA(20,15,10,120)`, vinheta, `#FCFAF6`) e `palavra_animo` editorial, com fallback local/`papel_minimalista` e auto-cleanup de fotos temporárias da Pixabay.
 - **Publicação Meta (`src/meta_publisher.py`):** 100% via `curl.exe` (Schannel), upload oculto CDN nativa, retry progressivo (`10s/15s/20s` para erros `9007`/`2207027`) e anti-duplicidade via `data/status_publicacoes.json`.
-- **Vídeos (`src/video_generator.py` + `src/video_publisher.py`):** Reaproveita textos de `data/weekly_batch.json` (0 tokens), fontes portáveis `assets/fonts/Lora-*.ttf`, 6 trilhas instrumentais de oração (`assets/audio/trilha_01.mp3` a `trilha_06.mp3`, `volume=0.45`, fade-in `1.5s`, fade-out `2.5s`), anti-repetição (`data/historico_videos.json`) e auto-cleanup imediato.
+- **Vídeos (`src/video_generator.py` + `src/video_publisher.py`):** Reaproveita textos de `data/weekly_batch.json` (0 tokens), fontes portáveis `assets/fonts/Lora-*.ttf`, 6 trilhas instrumentais de oração (`assets/audio/trilha_01.mp3` a `trilha_06.mp3`, `volume=0.45`, fade-in `1.5s`, fade-out `2.5s`), anti-repetição (`data/historico_videos.json`), fallback local/FFmpeg sólido (`0x111827`), validação `ffprobe` e auto-cleanup imediato.
 
 ---
 

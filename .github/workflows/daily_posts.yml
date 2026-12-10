@@ -81,7 +81,11 @@ jobs:
           if (Test-Path data/status_publicacoes.json) {
             git add data/status_publicacoes.json
           }
-          git add data/historico_versiculos.json data/weekly_batch.json
+          foreach ($f in @("data/historico_versiculos.json", "data/historico_devocionais.json", "data/weekly_batch.json")) {
+            if (Test-Path $f) {
+              git add $f
+            }
+          }
           $status = git status --porcelain
           if ($status) {
             git commit -m "chore: atualiza historico NTLH, lote semanal e status de publicacao [skip netlify]"
