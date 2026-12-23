@@ -4,6 +4,7 @@ import json
 import math
 import os
 import random
+import shutil
 import subprocess
 from datetime import datetime
 from pathlib import Path
@@ -67,9 +68,13 @@ def _pick_local_photo(photos_dir: Path) -> Path | None:
     return chosen
 
 
+def _curl_bin() -> str:
+    return shutil.which("curl.exe") or shutil.which("curl") or "curl"
+
+
 def _curl_get_json(url: str, params: dict) -> dict:
-    """Consulta JSON via curl.exe nativo (Schannel) evitando erros SSL no Windows."""
-    cmd = ["curl.exe", "-s", "--max-time", "30", "-G", url]
+    """Consulta JSON via curl.exe (Windows/Schannel) ou curl (Linux)."""
+    cmd = [_curl_bin(), "-s", "--max-time", "30", "-G", url]
     for k, v in params.items():
         cmd.extend(["--data-urlencode", f"{k}={v}"])
     res = subprocess.run(
@@ -79,9 +84,9 @@ def _curl_get_json(url: str, params: dict) -> dict:
 
 
 def _curl_download(url: str, dest: Path) -> None:
-    """Baixa arquivo binário via curl.exe nativo (Schannel)."""
+    """Baixa arquivo binário via curl.exe (Windows/Schannel) ou curl (Linux)."""
     subprocess.run(
-        ["curl.exe", "-s", "-L", "--max-time", "30", "-o", str(dest), url],
+        [_curl_bin(), "-s", "-L", "--max-time", "30", "-o", str(dest), url],
         check=True,
     )
 

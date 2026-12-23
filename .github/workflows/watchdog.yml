@@ -2,8 +2,8 @@ name: Watchdog - Health Check Diario
 
 on:
   schedule:
-    # 23:30 BRT (02:30 UTC) -> apos o ultimo ciclo de postagens do dia
-    - cron: '30 2 * * *'
+    # Alvo ~23:30 BRT -> 23:17 BRT (02:17 UTC, fora do pico :30) -> apos o ultimo ciclo de postagens do dia
+    - cron: '17 2 * * *'
   workflow_run:
     workflows: ["Palavra e Paz - Publicacao Diaria (Imagens)"]
     types:

@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import time
 import unicodedata
@@ -182,8 +183,12 @@ def buscar_versiculo_ntlh(
     }
 
 
+def _curl_bin() -> str:
+    return shutil.which("curl.exe") or shutil.which("curl") or "curl"
+
+
 def _call_gemini_curl(prompt: str, api_key: str) -> dict:
-    """Chama Gemini REST API via curl.exe (Schannel) com System Prompt permanente."""
+    """Chama Gemini REST API via curl.exe (Windows/Schannel) ou curl (Linux) com System Prompt permanente."""
     TEMP_DIR.mkdir(parents=True, exist_ok=True)
     payload_file = TEMP_DIR / "temp_payload.json"
     payload = {
@@ -209,7 +214,7 @@ def _call_gemini_curl(prompt: str, api_key: str) -> dict:
                 try:
                     res = subprocess.run(
                         [
-                            "curl.exe",
+                            _curl_bin(),
                             "-s",
                             "--max-time",
                             "90",

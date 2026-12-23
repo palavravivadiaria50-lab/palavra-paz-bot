@@ -2,10 +2,10 @@ name: Palavra e Paz - Videos Curtos (YouTube Shorts e TikTok)
 
 on:
   schedule:
-    # 08:10 BRT (11:10 UTC) -> 10 min apos versiculo_dia (08:00 BRT)
-    - cron: '10 11 * * *'
-    # 15:10 BRT (18:10 UTC) -> 10 min apos palavra_animo (15:00 BRT)
-    - cron: '10 18 * * *'
+    # Alvo ~08:10 BRT -> 07:57 BRT (10:57 UTC, 8 min apos versiculo_dia 07:49 BRT)
+    - cron: '57 10 * * *'
+    # Alvo ~15:10 BRT -> 14:57 BRT (17:57 UTC, 10 min apos palavra_animo 14:47 BRT)
+    - cron: '57 17 * * *'
   workflow_dispatch:
     inputs:
       slot:
@@ -57,8 +57,8 @@ jobs:
           $slot = "${{ github.event.inputs.slot }}"
           if (-not $slot) {
             switch ("${{ github.event.schedule }}") {
-              "10 11 * * *" { $slot = "versiculo_dia" }
-              "10 18 * * *" { $slot = "palavra_animo" }
+              "57 10 * * *" { $slot = "versiculo_dia" }
+              "57 17 * * *" { $slot = "palavra_animo" }
               default       { throw "Schedule nao mapeado: ${{ github.event.schedule }}" }
             }
           }

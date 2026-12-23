@@ -2,14 +2,14 @@ name: Palavra e Paz - Publicacao Diaria (Imagens)
 
 on:
   schedule:
-    # 07:00 BRT (10:00 UTC) -> devocional_manha (Carrossel Feed IG + FB)
-    - cron: '0 10 * * *'
-    # 08:00 BRT (11:00 UTC) -> versiculo_dia (Card Feed + Stories IG + FB)
-    - cron: '0 11 * * *'
-    # 15:00 BRT (18:00 UTC) -> palavra_animo (Card Feed + Stories IG + FB)
-    - cron: '0 18 * * *'
-    # 20:30 BRT (23:30 UTC) -> devocional_noite (Carrossel Feed IG + FB)
-    - cron: '30 23 * * *'
+    # Alvo ~07:00 BRT -> 06:47 BRT (09:47 UTC, fora do pico :00) -> devocional_manha (Carrossel Feed IG + FB)
+    - cron: '47 9 * * *'
+    # Alvo ~08:00 BRT -> 07:49 BRT (10:49 UTC, fora do pico :00) -> versiculo_dia (Card Feed + Stories IG + FB)
+    - cron: '49 10 * * *'
+    # Alvo ~15:00 BRT -> 14:47 BRT (17:47 UTC, fora do pico :00) -> palavra_animo (Card Feed + Stories IG + FB)
+    - cron: '47 17 * * *'
+    # Alvo ~20:30 BRT -> 20:17 BRT (23:17 UTC, fora do pico :30) -> devocional_noite (Carrossel Feed IG + FB)
+    - cron: '17 23 * * *'
   workflow_dispatch:
     inputs:
       slot:
@@ -62,11 +62,11 @@ jobs:
           $slot = "${{ github.event.inputs.slot }}"
           if (-not $slot) {
             switch ("${{ github.event.schedule }}") {
-              "0 10 * * *" { $slot = "devocional_manha" }
-              "0 11 * * *" { $slot = "versiculo_dia" }
-              "0 18 * * *" { $slot = "palavra_animo" }
-              "30 23 * * *" { $slot = "devocional_noite" }
-              default      { throw "Schedule nao mapeado: ${{ github.event.schedule }}" }
+              "47 9 * * *"  { $slot = "devocional_manha" }
+              "49 10 * * *" { $slot = "versiculo_dia" }
+              "47 17 * * *" { $slot = "palavra_animo" }
+              "17 23 * * *" { $slot = "devocional_noite" }
+              default       { throw "Schedule nao mapeado: ${{ github.event.schedule }}" }
             }
           }
           Write-Host "Executando slot: $slot"

@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import time
 from datetime import datetime, timedelta, timezone
@@ -29,9 +30,13 @@ def _is_transient_meta_error(err: dict) -> bool:
     return "not ready" in msg or "aguarde um momento" in msg or "please wait" in msg
 
 
+def _curl_bin() -> str:
+    return shutil.which("curl.exe") or shutil.which("curl") or "curl"
+
+
 def _curl_json(curl_args: list[str], max_attempts: int = 4) -> dict:
-    """Executa curl.exe com timeout de 30s e retry progressivo (10s, 15s, 20s) em erros transitórios."""
-    cmd = ["curl.exe", "-s", "--max-time", "30", *curl_args]
+    """Executa curl.exe (Windows) ou curl (Linux) com timeout de 30s e retry progressivo (10s, 15s, 20s)."""
+    cmd = [_curl_bin(), "-s", "--max-time", "30", *curl_args]
     last_err = None
 
     for attempt in range(max_attempts):
