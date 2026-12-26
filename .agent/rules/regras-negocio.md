@@ -19,7 +19,7 @@ trigger: always_on
 
 ## 3. Agendamento Pontual, Cards e Renderização (`scripts/google_apps_script_scheduler.gs`, `src/card_renderer.py`)
 - **Disparo externo pontual (`workflow_dispatch`):** O `on: schedule` interno do GitHub permanece desativado nos workflows (devido a atrasos de 4h–7h na fila cron do GitHub); os disparos ocorrem via Google Apps Script (`America/Sao_Paulo`) nos horários exatos.
-- **Sincronização Git sem colisão:** `daily_posts.yml` e `daily_videos.yml` compartilham `concurrency: { group: palavra-paz-publish, cancel-in-progress: false }` e fazem `git pull --rebase origin main` com até 3 tentativas antes do `git push`.
+- **Sincronização Git sem colisão:** `daily_posts.yml` e `daily_videos.yml` compartilham `concurrency: { group: palavra-paz-publish, cancel-in-progress: false }`, fazem checkout com `ref: main` e usam `scripts/sync_data_git.py` (união JSON sem conflito antes do `git push`).
 - **Grade IG/FB (`daily_posts.yml`):** `07:00` (`devocional_manha`, carrossel 3 slides Feed), `08:00` (`versiculo_dia`, Feed + Story), `15:00` (`palavra_animo`, Feed + Story), `20:30` (`devocional_noite`, carrossel 3 slides Feed).
 - **Safe Zone Stories (`1080x1920`):** Topo `>= 260px` (`275px`), rodapé `>= 240px` (`265px`), laterais `>= 110px` (`130px`).
 - **Fallback visual:** Se a foto da Pixabay falhar, usa foto local ou recua para `papel_minimalista`; fotos temporárias da Pixabay são limpas automaticamente.

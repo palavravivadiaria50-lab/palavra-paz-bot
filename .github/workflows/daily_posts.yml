@@ -28,6 +28,8 @@ jobs:
     steps:
       - name: Checkout repositorio
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Configurar Python 3.11
         uses: actions/setup-python@v5
@@ -73,30 +75,4 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          git config user.name "jorgecesar"
-          git config user.email "jorginho_cesar@hotmail.com"
-          foreach ($f in @("data/status_publicacoes.json", "data/historico_versiculos.json", "data/historico_devocionais.json", "data/weekly_batch.json")) {
-            if (Test-Path $f) {
-              git add $f
-            }
-          }
-          $status = git status --porcelain
-          if ($status) {
-            git commit -m "chore: atualiza historico NTLH, lote semanal e status de publicacao [skip netlify]"
-            $pushed = $false
-            for ($i = 1; $i -le 3; $i++) {
-              git pull --rebase origin main
-              git push
-              if ($LASTEXITCODE -eq 0) {
-                $pushed = $true
-                break
-              }
-              Write-Host "Tentativa $i de git push falhou; aguardando 5s para nova tentativa..."
-              Start-Sleep -Seconds 5
-            }
-            if (-not $pushed) {
-              throw "Falha ao sincronizar data/ via git push apos 3 tentativas."
-            }
-          } else {
-            Write-Host "Sem alteracoes em data/ para commitar."
-          }
+          python -u scripts/sync_data_git.py "chore: atualiza historico NTLH, lote semanal e status de publicacao [skip netlify]"

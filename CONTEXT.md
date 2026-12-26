@@ -25,7 +25,7 @@
 - **15:10 BRT (`workflow_dispatch` → `slot=palavra_animo`)** — Vídeo `1080×1920`, 10s, `30fps`.
 - **YouTube Shorts:** **ATIVO** (`YOUTUBE_DRY_RUN='false'`) via `curl.exe`/`curl` + Secret `YOUTUBE_TOKEN_JSON` (descrição espelhada + link da vitrine + tentativa protegida de 1º comentário + anti-duplicidade em `data/status_publicacoes.json` sob chave `YYYY-MM-DD_video_<slot>`).
 - **TikTok:** Em `TIKTOK_DRY_RUN='true'` (aguardando aprovação de app/token no TikTok for Developers).
-- **Sincronização Git sem colisão:** `daily_posts.yml` e `daily_videos.yml` compartilham `concurrency: { group: palavra-paz-publish, cancel-in-progress: false }` e executam loop de 3 tentativas com `git pull --rebase origin main` antes do `git push`.
+- **Sincronização Git sem colisão:** `daily_posts.yml` e `daily_videos.yml` compartilham `concurrency: { group: palavra-paz-publish, cancel-in-progress: false }`, fazem checkout do HEAD atualizado (`ref: main`) e sincronizam `data/*.json` via `scripts/sync_data_git.py` (união JSON em memória sem conflito de merge).
 
 ### Monitoramento e Faxina — Watchdog (`.github/workflows/watchdog.yml`)
 - **23:30 BRT (`workflow_dispatch`)** + gatilho automático `workflow_run` (30s após qualquer falha em `daily_posts.yml` ou `daily_videos.yml`).
