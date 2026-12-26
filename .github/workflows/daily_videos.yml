@@ -1,11 +1,8 @@
 name: Palavra e Paz - Videos Curtos (YouTube Shorts e TikTok)
 
+# Disparado nos horarios exatos de Brasilia (08:10 e 15:10 BRT)
+# via workflow_dispatch (Google Apps Script), eliminando o atraso de 4h-7h do cron do GitHub.
 on:
-  schedule:
-    # Alvo ~08:10 BRT -> 07:57 BRT (10:57 UTC, 8 min apos versiculo_dia 07:49 BRT)
-    - cron: '57 10 * * *'
-    # Alvo ~15:10 BRT -> 14:57 BRT (17:57 UTC, 10 min apos palavra_animo 14:47 BRT)
-    - cron: '57 17 * * *'
   workflow_dispatch:
     inputs:
       slot:
@@ -15,6 +12,10 @@ on:
         options:
           - versiculo_dia
           - palavra_animo
+
+concurrency:
+  group: palavra-paz-publish
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -59,10 +60,10 @@ jobs:
             switch ("${{ github.event.schedule }}") {
               "57 10 * * *" { $slot = "versiculo_dia" }
               "57 17 * * *" { $slot = "palavra_animo" }
-              default       { throw "Schedule nao mapeado: ${{ github.event.schedule }}" }
+              default       { throw "Slot/Schedule nao mapeado: ${{ github.event.schedule }}" }
             }
           }
-          Write-Host "Executando video curto para slot: $slot (YT_DRY_RUN=$env:YOUTUBE_DRY_RUN | TT_DRY_RUN=$env:TIKTOK_DRY_RUN)"
+          Write-Host "Executando video curto para slot: $slot (evento=${{ github.event_name }} | YT_DRY_RUN=$env:YOUTUBE_DRY_RUN | TT_DRY_RUN=$env:TIKTOK_DRY_RUN)"
           python -u src/video_publisher.py --slot $slot
 
       - name: Commit e push do historico de videos e dados semanais
@@ -71,7 +72,7 @@ jobs:
         run: |
           git config user.name "jorgecesar"
           git config user.email "jorginho_cesar@hotmail.com"
-          foreach ($f in @("data/historico_videos.json", "data/historico_versiculos.json", "data/historico_devocionais.json", "data/weekly_batch.json")) {
+          foreach ($f in @("data/status_publicacoes.json", "data/historico_videos.json", "data/historico_versiculos.json", "data/historico_devocionais.json", "data/weekly_batch.json")) {
             if (Test-Path $f) {
               git add $f
             }
@@ -79,7 +80,20 @@ jobs:
           $status = git status --porcelain
           if ($status) {
             git commit -m "chore: atualiza historico de videos e dados semanais [skip netlify]"
-            git push
+            $pushed = $false
+            for ($i = 1; $i -le 3; $i++) {
+              git pull --rebase origin main
+              git push
+              if ($LASTEXITCODE -eq 0) {
+                $pushed = $true
+                break
+              }
+              Write-Host "Tentativa $i de git push falhou; aguardando 5s para nova tentativa..."
+              Start-Sleep -Seconds 5
+            }
+            if (-not $pushed) {
+              throw "Falha ao sincronizar data/ via git push apos 3 tentativas."
+            }
           } else {
             Write-Host "Sem alteracoes em data/ para commitar."
           }

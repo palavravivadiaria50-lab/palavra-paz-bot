@@ -2,11 +2,13 @@
 
 import argparse
 import os
+from datetime import datetime
 from pathlib import Path
 from dotenv import load_dotenv
 
 from src.card_renderer import render_animo_card, render_card, render_carousel
 from src.content_generator import (
+    BRT_TZ,
     generate_weekly_batch,
     get_day_content,
     verify_batch_literal_ntlh,
@@ -85,8 +87,17 @@ def run_test(handle: str) -> None:
 
 def run_slot(slot: str, handle: str) -> None:
     """Roteia cada bloco oficial respeitando a Matriz de Distribuição (apenas imagens)."""
+    now_brt = datetime.now(BRT_TZ)
+    force_slot = os.getenv("FORCE_SLOT", "").strip().lower() == "true"
+    if slot == "devocional_noite" and now_brt.hour < 5 and not force_slot:
+        print(
+            f"[Guard] Bloqueado: devocional_noite acionado às {now_brt.strftime('%H:%M')} BRT "
+            "(madrugada 00:00-04:59). Ignorando para não consumir o devocional da noite do novo dia."
+        )
+        return
+
     day_key, day_data = get_day_content(DATA_BATCH)
-    print(f"=== [SLOT: {slot}] Processando {day_key} ===")
+    print(f"=== [SLOT: {slot}] Processando {day_key} ({now_brt.strftime('%d/%m/%Y %H:%M')} BRT) ===")
 
     if slot == "devocional_manha":
         dm = day_data["devocional_manha"]

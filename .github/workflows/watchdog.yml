@@ -1,11 +1,12 @@
 name: Watchdog - Health Check Diario
 
+# Disparado diariamente as 23:30 BRT via workflow_dispatch (Google Apps Script)
+# e automaticamente 30s apos qualquer falha em daily_posts.yml / daily_videos.yml.
 on:
-  schedule:
-    # Alvo ~23:30 BRT -> 23:17 BRT (02:17 UTC, fora do pico :30) -> apos o ultimo ciclo de postagens do dia
-    - cron: '17 2 * * *'
   workflow_run:
-    workflows: ["Palavra e Paz - Publicacao Diaria (Imagens)"]
+    workflows:
+      - "Palavra e Paz - Publicacao Diaria (Imagens)"
+      - "Palavra e Paz - Videos Curtos (YouTube Shorts e TikTok)"
     types:
       - completed
   workflow_dispatch:

@@ -6,11 +6,47 @@ import os
 import shutil
 import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from dotenv import load_dotenv
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from src.video_generator import BASE_DIR, generate_short_video
+
+
+STATUS_PATH = BASE_DIR / "data" / "status_publicacoes.json"
+BRT_OFFSET = timezone(timedelta(hours=-3))
+
+
+def _load_status() -> dict:
+    if STATUS_PATH.exists():
+        try:
+            return json.loads(STATUS_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            return {}
+    return {}
+
+
+def _save_status(status: dict) -> None:
+    STATUS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    STATUS_PATH.write_text(
+        json.dumps(status, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+
+
+def _video_status_key(slot: str) -> str:
+    today_brt = datetime.now(BRT_OFFSET).strftime("%Y-%m-%d")
+    return f"{today_brt}_video_{slot}"
+
+
+def _get_video_done(key: str, channel: str) -> str | None:
+    return _load_status().get(key, {}).get(channel)
+
+
+def _mark_video_done(key: str, channel: str, video_id: str) -> None:
+    st = _load_status()
+    st.setdefault(key, {})[channel] = str(video_id)
+    _save_status(st)
 
 
 def _curl_bin() -> str:
@@ -231,7 +267,9 @@ def _upload_youtube_via_curl(video_path: Path, meta: dict, access_token: str) ->
                 f.unlink()
 
 
-def publish_youtube_shorts(video_path: Path, meta: dict, dry_run: bool = True) -> dict:
+def publish_youtube_shorts(
+    video_path: Path, meta: dict, dry_run: bool = True, status_key: str | None = None
+) -> dict:
     """Publica no YouTube Shorts via YouTube Data API v3 (ou simula em DRY_RUN)."""
     if dry_run:
         print(f"[YouTube Shorts | DRY_RUN] Vídeo validado: {video_path.name}")
@@ -239,9 +277,24 @@ def publish_youtube_shorts(video_path: Path, meta: dict, dry_run: bool = True) -
         print(f"  Tags: {', '.join(meta['tags'])}")
         return {"platform": "youtube", "dry_run": True, "status": "simulated"}
 
+    if status_key:
+        existing_yt = _get_video_done(status_key, "youtube_shorts")
+        if existing_yt:
+            print(
+                f"[YouTube Shorts] Já publicado hoje ({status_key} -> {existing_yt}), pulando para evitar duplicidade."
+            )
+            return {
+                "platform": "youtube",
+                "dry_run": False,
+                "video_id": existing_yt,
+                "skipped_duplicate": True,
+            }
+
     tok_data = _load_youtube_token_data()
     access_token = _refresh_youtube_access_token(tok_data)
     vid_id = _upload_youtube_via_curl(video_path, meta, access_token)
+    if status_key:
+        _mark_video_done(status_key, "youtube_shorts", vid_id or "ok")
     comment_res = post_first_comment_youtube(vid_id, access_token)
     return {
         "platform": "youtube",
@@ -287,6 +340,20 @@ def run_video_pipeline(
     slot: str, yt_dry_run: bool = False, tt_dry_run: bool = True
 ) -> dict:
     """Gera o vídeo 9:16 do slot e publica no YouTube Shorts (+ TikTok quando habilitado)."""
+    status_key = _video_status_key(slot)
+    yt_already = (not yt_dry_run) and _get_video_done(status_key, "youtube_shorts")
+    tt_already = (not tt_dry_run) and _get_video_done(status_key, "tiktok")
+    if yt_already and (tt_dry_run or tt_already):
+        print(
+            f"[Video Pipeline] Slot '{slot}' já publicado hoje ({status_key}: youtube_shorts={yt_already}). "
+            "Pulando renderização e upload para evitar duplicidade."
+        )
+        return {
+            "video": None,
+            "youtube": {"platform": "youtube", "video_id": yt_already, "skipped_duplicate": True},
+            "tiktok": {"platform": "tiktok", "skipped_duplicate": bool(tt_already), "dry_run": tt_dry_run},
+        }
+
     video_path, meta = generate_short_video(slot=slot)
     probe = _probe_video(video_path)
     fmt = probe.get("format", {})
@@ -295,7 +362,7 @@ def run_video_pipeline(
         f"tamanho={int(fmt.get('size', 0)) / 1024 / 1024:.2f} MB"
     )
 
-    yt_res = publish_youtube_shorts(video_path, meta, dry_run=yt_dry_run)
+    yt_res = publish_youtube_shorts(video_path, meta, dry_run=yt_dry_run, status_key=status_key)
     tt_res = publish_tiktok_video(video_path, meta, dry_run=tt_dry_run)
     return {"video": str(video_path), "youtube": yt_res, "tiktok": tt_res}
 
