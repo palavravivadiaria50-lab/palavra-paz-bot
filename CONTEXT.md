@@ -38,7 +38,7 @@
 - **Cards (`src/card_renderer.py`):** `papel_minimalista`, `foto_aesthetic` (`GaussianBlur(5)`, overlay quente `RGBA(20,15,10,120)`, vinheta, `#FCFAF6`) e `palavra_animo` editorial, com fallback local/`papel_minimalista` e auto-cleanup de fotos temporárias da Pixabay.
 - **Publicação Meta (`src/meta_publisher.py`):** 100% via `_curl_bin()` (`curl.exe`/Schannel no Windows, `curl` no Linux), upload oculto CDN nativa, retry progressivo (`10s/15s/20s` para erros `9007`/`2207027`) e anti-duplicidade via `data/status_publicacoes.json`.
 - **Vídeos (`src/video_generator.py` + `src/video_publisher.py`):** Reaproveita textos de `data/weekly_batch.json` (0 tokens), fontes portáveis `assets/fonts/Lora-*.ttf`, 6 trilhas instrumentais de oração (`assets/audio/trilha_01.mp3` a `trilha_06.mp3`, `volume=0.45`, fade-in `1.5s`, fade-out `2.5s`), anti-repetição (`data/historico_videos.json`), anti-duplicidade diária (`data/status_publicacoes.json`), fallback local/FFmpeg sólido (`0x111827`), validação `ffprobe` e auto-cleanup imediato.
-- **Agendador Externo (`scripts/google_apps_script_scheduler.gs`):** Google Apps Script no fuso explícito `America/Sao_Paulo` com janela de catch-up de 20 min e deduplicação diária em `PropertiesService`, acionando `workflow_dispatch` via API REST do GitHub.
+- **Agendador Externo (`scripts/google_apps_script_scheduler.gs` — ATIVO):** Google Apps Script instalado e validado em produção no fuso explícito `America/Sao_Paulo`, com janela de catch-up de 20 min e deduplicação diária em `PropertiesService`, acionando `workflow_dispatch` nos 3 workflows via API REST do GitHub.
 
 ---
 
@@ -50,6 +50,5 @@
 ---
 
 ## 5. Pendências Opcionais (Futuro)
-- **Ativar gatilho no Google Apps Script:** Colar `scripts/google_apps_script_scheduler.gs` em `script.google.com`, definir `GITHUB_TOKEN` em Propriedades do Script e rodar `instalarGatilhos()` uma única vez.
 - **Comentário automático no YouTube Shorts:** Re-autorizar `token.json` incluindo escopo `https://www.googleapis.com/auth/youtube.force-ssl` (hoje possui `youtube.upload`; o upload e a descrição com link já funcionam 100%).
 - **TikTok API:** Configurar `TIKTOK_ACCESS_TOKEN` e alterar `TIKTOK_DRY_RUN='false'` quando o app for aprovado.
