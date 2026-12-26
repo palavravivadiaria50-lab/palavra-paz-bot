@@ -8,7 +8,7 @@ import subprocess
 import time
 import unicodedata
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 try:
@@ -122,6 +122,517 @@ WEEKLY_CONTEXT_MAP = {
         "exemplos": "Salmos 122:1, Salmos 118:24, Hebreus 10:24-25, Salmos 95:1-2",
     },
 }
+
+
+# ==============================================================================
+# CALENDÁRIO AUTOMÁTICO DE DATAS ESPECIAIS CRISTÃS EVANGÉLICAS (FIXAS + MÓVEIS)
+# Regra doutrinária: estritamente bíblico e evangélico (Diretrizes #1 e #2 do CONTEXT.md).
+# Ignora integralmente feriados seculares/sincréticos (Carnaval, Corpus Christi,
+# padroeiros, Halloween, culto aos mortos etc.).
+# ==============================================================================
+
+FIXED_SPECIAL_DATES: dict[tuple[int, int], dict] = {
+    (1, 1): {
+        "id": "ano_novo",
+        "nome": "Ano Novo",
+        "tema_palavra_animo": "consagração do novo ano a Deus, direção e promessas do Senhor",
+        "foco_biblico": (
+            "Consagração do novo ano a Deus, entregando todos os planos, passos e famílias nas mãos do Senhor, "
+            "confiando na Sua direção, fidelidade e misericórdias que se renovam."
+        ),
+        "restricoes_doutrinarias": (
+            "Foco 100% em Deus e Jesus Cristo como guia do novo ano; proibido superstições de ano novo, "
+            "simpatias, 'universo' ou autoajuda secular."
+        ),
+        "referencias_classicas": "Pv 16:3, Jr 29:11, Lm 3:22-23, Sl 37:5, Sl 25:4-5, Sl 121:8",
+        "referencias_sugeridas": [
+            ("Provérbios", 16, 3),
+            ("Jeremias", 29, 11),
+            ("Lamentações", 3, 22),
+            ("Lamentações", 3, 23),
+            ("Salmos", 37, 5),
+            ("Salmos", 25, 4),
+            ("Salmos", 25, 5),
+            ("Salmos", 143, 10),
+            ("Salmos", 121, 8),
+            ("Salmos", 37, 23),
+            ("Isaías", 43, 19),
+            ("Isaías", 30, 21),
+            ("Isaías", 48, 17),
+            ("Provérbios", 4, 18),
+            ("Salmos", 90, 17),
+        ],
+    },
+    (3, 8): {
+        "id": "dia_mulher",
+        "nome": "Dia Internacional da Mulher",
+        "tema_palavra_animo": "valor, fé e sabedoria da mulher que teme ao Senhor",
+        "foco_biblico": (
+            "Homenagem cristã às mulheres, destacando a dignidade, a fé, a força e a sabedoria da mulher "
+            "virtuosa que teme ao Senhor e edifica sua vida e seu lar na presença de Deus."
+        ),
+        "restricoes_doutrinarias": "Abordagem bíblica centrada no valor da mulher diante de Deus e de Cristo.",
+        "referencias_classicas": "Pv 31:30, Pv 31:25-26, Pv 14:1, Lc 1:45",
+        "referencias_sugeridas": [
+            ("Provérbios", 31, 30),
+            ("Provérbios", 31, 25),
+            ("Provérbios", 31, 26),
+            ("Provérbios", 14, 1),
+            ("Lucas", 1, 45),
+            ("Salmos", 46, 5),
+            ("Provérbios", 31, 10),
+            ("Rute", 3, 11),
+        ],
+    },
+    (6, 12): {
+        "id": "dia_namorados",
+        "nome": "Dia dos Namorados",
+        "tema_palavra_animo": "amor bíblico, paciência e relacionamentos firmados em Cristo",
+        "foco_biblico": (
+            "O amor verdadeiro segundo a Bíblia — paciente, bondoso, fiel e sacrificial — e relacionamentos "
+            "e casamentos edificados com Jesus Cristo como alicerce e cordão de três dobras."
+        ),
+        "restricoes_doutrinarias": "Visão cristã bíblica do amor, pureza, aliança e propósito em Cristo.",
+        "referencias_classicas": "1 Co 13:4-7, 1 Co 13:13, Ec 4:9-12, Cl 3:14, 1 Jo 4:19",
+        "referencias_sugeridas": [
+            ("1 Coríntios", 13, 4),
+            ("1 Coríntios", 13, 7),
+            ("1 Coríntios", 13, 13),
+            ("Eclesiastes", 4, 9),
+            ("Eclesiastes", 4, 12),
+            ("Colossenses", 3, 14),
+            ("1 João", 4, 19),
+            ("1 João", 4, 7),
+            ("Efésios", 4, 2),
+        ],
+    },
+    (9, 7): {
+        "id": "independencia_brasil",
+        "nome": "Independência do Brasil",
+        "tema_palavra_animo": "intercessão pela nação brasileira e confiança na soberania de Deus",
+        "foco_biblico": (
+            "Oração e intercessão pelo Brasil, pelas famílias e pelas autoridades, clamando por justiça, "
+            "paz, arrependimento e avivamento espiritual, declarando que feliz é a nação cujo Deus é o Senhor."
+        ),
+        "restricoes_doutrinarias": "Sem partidarismo político; foco exclusivo em intercessão bíblica e soberania de Deus.",
+        "referencias_classicas": "2 Cr 7:14, 1 Tm 2:1-2, Sl 33:12, Pv 14:34",
+        "referencias_sugeridas": [
+            ("Salmos", 33, 12),
+            ("1 Timóteo", 2, 1),
+            ("1 Timóteo", 2, 2),
+            ("Provérbios", 14, 34),
+            ("Provérbios", 29, 2),
+            ("Salmos", 85, 10),
+            ("Jeremias", 29, 7),
+            ("Daniel", 2, 21),
+        ],
+    },
+    (10, 12): {
+        "id": "dia_criancas",
+        "nome": "Dia das Crianças",
+        "tema_palavra_animo": "proteção de Deus sobre as crianças e ensino no caminho do Senhor",
+        "foco_biblico": (
+            "As crianças como herança bendita do Senhor, o dever amoroso de ensiná-las na Palavra de Deus "
+            "e o acolhimento de Jesus às crianças como exemplo de fé pura."
+        ),
+        "restricoes_doutrinarias": (
+            "ESTRITAMENTE EVANGÉLICO: PROIBIDO qualquer menção a santos, padroeira, Nossa Senhora Aparecida "
+            "ou tradição católica. Celebrar exclusivamente o Dia das Crianças à luz da Bíblia."
+        ),
+        "referencias_classicas": "Pv 22:6, Mt 19:14, Sl 127:3, Mc 10:14-16, Dt 6:6",
+        "referencias_sugeridas": [
+            ("Provérbios", 22, 6),
+            ("Mateus", 19, 14),
+            ("Salmos", 127, 3),
+            ("Marcos", 10, 14),
+            ("Marcos", 10, 16),
+            ("Deuteronômio", 6, 6),
+            ("3 João", 1, 4),
+            ("Isaías", 54, 13),
+        ],
+    },
+    (10, 31): {
+        "id": "reforma_protestante",
+        "nome": "Dia da Reforma Protestante",
+        "tema_palavra_animo": "firmeza na Palavra de Deus e salvação somente pela graça mediante a fé em Cristo",
+        "foco_biblico": (
+            "Celebração da Reforma Protestante e do retorno às Escrituras e ao Evangelho puro: "
+            "Somente as Escrituras (Sola Scriptura), Somente a Fé (Sola Fide), Somente a Graça (Sola Gratia), "
+            "Somente Cristo (Solus Christus) e Glória Somente a Deus (Soli Deo Gloria)."
+        ),
+        "restricoes_doutrinarias": "NUNCA mencionar Halloween, bruxas ou festas pagãs; exaltar Cristo e o Evangelho.",
+        "referencias_classicas": "Rm 1:17, Ef 2:8-9, Rm 3:24, Rm 5:1, Hb 4:12",
+        "referencias_sugeridas": [
+            ("Romanos", 1, 17),
+            ("Efésios", 2, 8),
+            ("Efésios", 2, 9),
+            ("Romanos", 3, 24),
+            ("Romanos", 5, 1),
+            ("Hebreus", 4, 12),
+            ("Atos", 4, 12),
+            ("1 Timóteo", 2, 5),
+            ("Romanos", 11, 36),
+        ],
+    },
+    (11, 2): {
+        "id": "consolo_esperanca",
+        "nome": "Consolo e Esperança em Cristo",
+        "tema_palavra_animo": "consolo de Deus aos corações enlutados e esperança viva na eternidade com Cristo",
+        "foco_biblico": (
+            "Consolo do Espírito Santo aos que sentem saudade de entes queridos e a esperança viva e segura "
+            "da ressurreição e da vida eterna para os que creem em Jesus Cristo."
+        ),
+        "restricoes_doutrinarias": (
+            "ESTRITAMENTE EVANGÉLICO: PROIBIDO sincretismo, oração pelos mortos, purgatório, velas ou comunicação "
+            "com mortos. Focar no consolo de Deus aos vivos e na promessa da ressurreição em Cristo."
+        ),
+        "referencias_classicas": "Jo 11:25, 1 Ts 4:13-14, Ap 21:4, 2 Co 1:3-4, Jo 14:1-3",
+        "referencias_sugeridas": [
+            ("João", 11, 25),
+            ("1 Tessalonicenses", 4, 13),
+            ("1 Tessalonicenses", 4, 14),
+            ("Apocalipse", 21, 4),
+            ("2 Coríntios", 1, 3),
+            ("2 Coríntios", 1, 4),
+            ("João", 14, 1),
+            ("João", 14, 2),
+            ("2 Coríntios", 5, 1),
+            ("Filipenses", 3, 20),
+            ("Romanos", 8, 38),
+        ],
+    },
+    (12, 24): {
+        "id": "vespera_natal",
+        "nome": "Véspera de Natal",
+        "tema_palavra_animo": "preparação do coração para celebrar Emanuel, Deus conosco",
+        "foco_biblico": (
+            "Preparação do coração e da família na Véspera de Natal para adorar a Jesus Cristo, "
+            "o Verbo que se fez carne, a Luz do mundo e a promessa cumprida de Deus."
+        ),
+        "restricoes_doutrinarias": "Foco 100% em Jesus Cristo (Emanuel); sem Papai Noel ou consumismo secular.",
+        "referencias_classicas": "Is 9:6, Mt 1:23, Jo 1:14, Is 7:14, Lc 1:78",
+        "referencias_sugeridas": [
+            ("Isaías", 9, 6),
+            ("Mateus", 1, 23),
+            ("João", 1, 14),
+            ("Isaías", 7, 14),
+            ("João", 8, 12),
+            ("Lucas", 1, 37),
+            ("Miqueias", 5, 2),
+            ("Lucas", 1, 78),
+        ],
+    },
+    (12, 25): {
+        "id": "natal",
+        "nome": "Natal — Nascimento de Jesus Cristo",
+        "tema_palavra_animo": "alegria e adoração pelo nascimento de Jesus Cristo, nosso Salvador",
+        "foco_biblico": (
+            "Celebração cristocêntrica do nascimento de Jesus Cristo, o Filho de Deus enviado para salvar "
+            "o Seu povo, trazer paz verdadeira com Deus e reinar em nossos corações."
+        ),
+        "restricoes_doutrinarias": "Jesus Cristo como único motivo do Natal; sem Papai Noel ou foco comercial.",
+        "referencias_classicas": "Lc 2:11, Lc 2:14, Is 9:6, Jo 3:16, Mt 1:21, Gl 4:4",
+        "referencias_sugeridas": [
+            ("Lucas", 2, 11),
+            ("Lucas", 2, 14),
+            ("Isaías", 9, 6),
+            ("João", 3, 16),
+            ("Mateus", 1, 21),
+            ("Gálatas", 4, 4),
+            ("1 Timóteo", 1, 15),
+            ("João", 1, 14),
+        ],
+    },
+    (12, 31): {
+        "id": "encerramento_ano",
+        "nome": "Encerramento do Ano / Gratidão",
+        "tema_palavra_animo": "gratidão profunda a Deus pelo ano que se encerra (Ebenézer: até aqui nos ajudou o Senhor)",
+        "foco_biblico": (
+            "Gratidão profunda e sincera a Deus no último dia do ano por cada cuidado, provisão, sustento e "
+            "livramento visível e invisível — Ebenézer: até aqui nos ajudou o Senhor."
+        ),
+        "restricoes_doutrinarias": "Toda glória e gratidão tributadas exclusivamente ao Senhor; sem superstições de virada.",
+        "referencias_classicas": "1 Sm 7:12, Sl 103:2, Sl 126:3, Sl 65:11, Sl 136:1, Ef 5:20",
+        "referencias_sugeridas": [
+            ("1 Samuel", 7, 12),
+            ("Salmos", 103, 2),
+            ("Salmos", 126, 3),
+            ("Salmos", 65, 11),
+            ("Salmos", 136, 1),
+            ("Efésios", 5, 20),
+            ("Salmos", 115, 1),
+            ("Salmos", 145, 9),
+            ("1 Crônicas", 16, 34),
+            ("Deuteronômio", 8, 10),
+        ],
+    },
+}
+
+
+def _easter_sunday(year: int) -> date:
+    """Calcula o Domingo de Páscoa para qualquer ano do calendário gregoriano (algoritmo de Meeus/Jones/Butcher)."""
+    a = year % 19
+    b = year // 100
+    c = year % 100
+    d = b // 4
+    e = b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i = c // 4
+    k = c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    month = (h + l - 7 * m + 114) // 31
+    day = ((h + l - 7 * m + 114) % 31) + 1
+    return date(year, month, day)
+
+
+def _nth_weekday_of_month(year: int, month: int, isoweekday: int, n: int) -> date:
+    """Retorna a n-ésima ocorrência (1..5) de um dia da semana ISO (1=Seg..7=Dom) no mês/ano."""
+    first = date(year, month, 1)
+    offset = (isoweekday - first.isoweekday()) % 7
+    return first + timedelta(days=offset + (n - 1) * 7)
+
+
+def get_movable_special_dates(year: int) -> dict[date, dict]:
+    """Calcula todas as datas móveis cristãs evangélicas para o ano informado."""
+    pascoa = _easter_sunday(year)
+    sexta_paixao = pascoa - timedelta(days=2)
+    # Domingo de Pentecostes: 50º dia contando da Páscoa inclusive (7º domingo após a Páscoa)
+    pentecostes = pascoa + timedelta(days=49)
+    dia_maes = _nth_weekday_of_month(year, 5, 7, 2)       # 2º domingo de maio
+    dia_pais = _nth_weekday_of_month(year, 8, 7, 2)       # 2º domingo de agosto
+    acao_gracas = _nth_weekday_of_month(year, 11, 4, 4)   # 4ª quinta-feira de novembro
+    dia_biblia = _nth_weekday_of_month(year, 12, 7, 2)    # 2º domingo de dezembro
+
+    movable_specs = [
+        (
+            sexta_paixao,
+            {
+                "id": "sexta_paixao",
+                "nome": "Sexta-feira da Paixão",
+                "tema_palavra_animo": "amor sacrificial de Jesus na cruz, perdão e redenção pelo Seu sangue",
+                "foco_biblico": (
+                    "Meditação reverente no sacrifício substitutivo de Jesus Cristo na cruz do Calvário, "
+                    "que levou sobre Si os nossos pecados e dores para nos reconciliar com Deus."
+                ),
+                "restricoes_doutrinarias": (
+                    "Foco 100% na obra redentora e suficiente de Cristo na cruz; sem tradições antibíblicas "
+                    "de penitência ou abstinência ritual."
+                ),
+                "referencias_classicas": "Is 53:4-5, Jo 3:16, Rm 5:8, 1 Pe 2:24, Ef 1:7",
+                "referencias_sugeridas": [
+                    ("Isaías", 53, 5),
+                    ("Isaías", 53, 4),
+                    ("João", 3, 16),
+                    ("Romanos", 5, 8),
+                    ("1 Pedro", 2, 24),
+                    ("1 João", 1, 7),
+                    ("Efésios", 1, 7),
+                    ("Gálatas", 2, 20),
+                ],
+            },
+        ),
+        (
+            pascoa,
+            {
+                "id": "domingo_pascoa",
+                "nome": "Domingo de Páscoa",
+                "tema_palavra_animo": "ressurreição de Jesus Cristo, vitória sobre a morte e vida nova",
+                "foco_biblico": (
+                    "Celebração vibrante da ressurreição corporal de Jesus Cristo ao terceiro dia: o túmulo está vazio, "
+                    "Ele vive para sempre e garante vitória sobre o pecado e a morte a todo o que crê!"
+                ),
+                "restricoes_doutrinarias": "Cristo ressurreto no centro absoluto; proibido símbolos comerciais (coelho/chocolate).",
+                "referencias_classicas": "Mt 28:5-6, Lc 24:6, 1 Co 15:20, 1 Co 15:57, Rm 8:11",
+                "referencias_sugeridas": [
+                    ("Lucas", 24, 6),
+                    ("Mateus", 28, 5),
+                    ("1 Coríntios", 15, 20),
+                    ("1 Coríntios", 15, 57),
+                    ("Romanos", 8, 11),
+                    ("Romanos", 6, 9),
+                    ("Atos", 2, 24),
+                    ("1 Pedro", 1, 3),
+                    ("Apocalipse", 1, 18),
+                ],
+            },
+        ),
+        (
+            pentecostes,
+            {
+                "id": "pentecostes",
+                "nome": "Domingo de Pentecostes",
+                "tema_palavra_animo": "promessa cumprida, consolo, poder e direção do Espírito Santo",
+                "foco_biblico": (
+                    "Celebração da descida e ação contínua do Espírito Santo (Atos 2), Consolador prometido por Jesus "
+                    "que habita no cristão, produz fruto espiritual, renova forças e capacita a Igreja."
+                ),
+                "restricoes_doutrinarias": "Doutrina bíblica evangélica sobre a Pessoa e obra do Espírito Santo.",
+                "referencias_classicas": "At 2:4, At 1:8, Jo 14:26, Rm 8:14, Gl 5:22",
+                "referencias_sugeridas": [
+                    ("Atos", 2, 4),
+                    ("Atos", 1, 8),
+                    ("João", 14, 26),
+                    ("Romanos", 8, 14),
+                    ("Atos", 2, 38),
+                    ("Romanos", 15, 13),
+                    ("Gálatas", 5, 22),
+                    ("2 Coríntios", 3, 17),
+                    ("Zacarias", 4, 6),
+                ],
+            },
+        ),
+        (
+            dia_maes,
+            {
+                "id": "dia_maes",
+                "nome": "Dia das Mães",
+                "tema_palavra_animo": "honra, gratidão e bênção de Deus sobre as mães e famílias",
+                "foco_biblico": (
+                    "Gratidão a Deus pela vida das mães, honra filial segundo o mandamento bíblico, "
+                    "oração pelas mães e consolo amoroso do Senhor também aos corações que sentem saudade."
+                ),
+                "restricoes_doutrinarias": "Foco cristão evangélico na família e no cuidado maternal inspirado por Deus.",
+                "referencias_classicas": "Pv 31:28, Êx 20:12, Is 66:13, Pv 23:25, Ef 6:2",
+                "referencias_sugeridas": [
+                    ("Provérbios", 31, 28),
+                    ("Êxodo", 20, 12),
+                    ("Isaías", 66, 13),
+                    ("Provérbios", 23, 25),
+                    ("Efésios", 6, 2),
+                    ("Salmos", 127, 3),
+                    ("Provérbios", 1, 8),
+                    ("Salmos", 139, 13),
+                ],
+            },
+        ),
+        (
+            dia_pais,
+            {
+                "id": "dia_pais",
+                "nome": "Dia dos Pais",
+                "tema_palavra_animo": "paternidade segundo o coração de Deus e paternidade perfeita do Pai Celestial",
+                "foco_biblico": (
+                    "Honra e oração pelos pais para que guiem seus filhos com amor, integridade e temor do Senhor, "
+                    "lembrando sempre o amor perfeito e fiel de Deus, o nosso Pai Celestial."
+                ),
+                "restricoes_doutrinarias": "Abordagem bíblica acolhedora, apontando Deus como o Pai perfeito.",
+                "referencias_classicas": "Pv 20:7, Sl 103:13, Sl 127:3-4, Ef 6:4, Js 24:15",
+                "referencias_sugeridas": [
+                    ("Provérbios", 20, 7),
+                    ("Salmos", 103, 13),
+                    ("Salmos", 127, 3),
+                    ("Salmos", 127, 4),
+                    ("Efésios", 6, 4),
+                    ("Provérbios", 4, 1),
+                    ("Provérbios", 17, 6),
+                    ("Josué", 24, 15),
+                ],
+            },
+        ),
+        (
+            acao_gracas,
+            {
+                "id": "acao_gracas",
+                "nome": "Dia de Ação de Graças",
+                "tema_palavra_animo": "coração grato a Deus em todas as circunstâncias",
+                "foco_biblico": (
+                    "Cultivar um coração grato ao Senhor em todo tempo e em todas as circunstâncias, "
+                    "reconhecendo que toda boa dádiva e todo dom perfeito vêm do Pai das luzes."
+                ),
+                "restricoes_doutrinarias": "Gratidão centrada no caráter e na bondade de Deus em Cristo Jesus.",
+                "referencias_classicas": "1 Ts 5:16-18, Sl 100:1-5, Cl 3:15, Tg 1:17, Sl 118:29",
+                "referencias_sugeridas": [
+                    ("Salmos", 100, 1),
+                    ("Salmos", 100, 5),
+                    ("Tiago", 1, 17),
+                    ("Colossenses", 4, 2),
+                    ("Salmos", 9, 1),
+                    ("Salmos", 118, 29),
+                    ("Hebreus", 12, 28),
+                    ("Salmos", 136, 1),
+                    ("Efésios", 5, 20),
+                ],
+            },
+        ),
+        (
+            dia_biblia,
+            {
+                "id": "dia_biblia",
+                "nome": "Dia da Bíblia",
+                "tema_palavra_animo": "amor pela Palavra de Deus como lâmpada, verdade eterna e alimento da alma",
+                "foco_biblico": (
+                    "Celebração do Dia da Bíblia: a Sagrada Escritura inspirada por Deus como única regra infalível "
+                    "de fé e prática, lâmpada para os nossos pés e voz viva do Senhor ao coração."
+                ),
+                "restricoes_doutrinarias": "Exaltação da suficiência e autoridade das Escrituras Sagradas centradas em Cristo.",
+                "referencias_classicas": "Sl 119:105, 2 Tm 3:16, Hb 4:12, Is 40:8, Js 1:8",
+                "referencias_sugeridas": [
+                    ("Salmos", 119, 105),
+                    ("2 Timóteo", 3, 16),
+                    ("Hebreus", 4, 12),
+                    ("Isaías", 40, 8),
+                    ("Mateus", 24, 35),
+                    ("Salmos", 119, 11),
+                    ("Josué", 1, 8),
+                    ("Romanos", 15, 4),
+                    ("Salmos", 19, 7),
+                ],
+            },
+        ),
+    ]
+
+    result: dict[date, dict] = {}
+    for dt_key, spec in movable_specs:
+        if dt_key in result:
+            prev = result[dt_key]
+            result[dt_key] = {
+                "id": f"{prev['id']}_{spec['id']}",
+                "nome": f"{prev['nome']} e {spec['nome']}",
+                "tema_palavra_animo": f"{prev['tema_palavra_animo']}; {spec['tema_palavra_animo']}",
+                "foco_biblico": f"{prev['foco_biblico']} Também celebrando: {spec['foco_biblico']}",
+                "restricoes_doutrinarias": f"{prev['restricoes_doutrinarias']} {spec['restricoes_doutrinarias']}",
+                "referencias_classicas": f"{prev['referencias_classicas']}, {spec['referencias_classicas']}",
+                "referencias_sugeridas": prev["referencias_sugeridas"] + spec["referencias_sugeridas"],
+            }
+        else:
+            result[dt_key] = spec
+    return result
+
+
+def get_special_date_for_day(date_obj: date | datetime) -> dict | None:
+    """Retorna os metadados da data especial cristã evangélica para `date_obj`, ou None em dias comuns."""
+    dt = date_obj.date() if isinstance(date_obj, datetime) else date_obj
+    fixed = FIXED_SPECIAL_DATES.get((dt.month, dt.day))
+    movable = get_movable_special_dates(dt.year).get(dt)
+
+    if fixed and movable:
+        merged = {
+            "id": f"{movable['id']}_{fixed['id']}",
+            "nome": f"{movable['nome']} e {fixed['nome']}",
+            "tipo": "movel+fixa",
+            "tema_palavra_animo": f"{movable['tema_palavra_animo']}; {fixed['tema_palavra_animo']}",
+            "foco_biblico": f"{movable['foco_biblico']} Também celebrando: {fixed['foco_biblico']}",
+            "restricoes_doutrinarias": f"{movable['restricoes_doutrinarias']} {fixed['restricoes_doutrinarias']}",
+            "referencias_classicas": f"{movable['referencias_classicas']}, {fixed['referencias_classicas']}",
+            "referencias_sugeridas": movable["referencias_sugeridas"] + fixed["referencias_sugeridas"],
+        }
+        return {**merged, "data_iso": dt.isoformat(), "data_br": dt.strftime("%d/%m")}
+
+    chosen = movable or fixed
+    if not chosen:
+        return None
+    tipo = "movel" if movable else "fixa"
+    return {**chosen, "tipo": tipo, "data_iso": dt.isoformat(), "data_br": dt.strftime("%d/%m")}
+
+
+def get_week_dates(semana_iso: str) -> dict[int, date]:
+    """Converte 'YYYY-Www' nas 7 datas reais {1: date(segunda), ..., 7: date(domingo)}."""
+    year_str, week_str = semana_iso.strip().split("-W")
+    iso_year, iso_week = int(year_str), int(week_str)
+    return {day_idx: date.fromisocalendar(iso_year, iso_week, day_idx) for day_idx in range(1, 8)}
 
 
 def get_weekly_context(weekday: int | None = None) -> dict:
@@ -319,6 +830,84 @@ def _batch_needs_regeneration(
     return False
 
 
+def build_special_dates_prompt_context(
+    semana_iso: str,
+    index: dict | None = None,
+    usados: set[str] | None = None,
+) -> dict:
+    """Mapeia as 7 datas reais da `semana_iso` e monta os blocos de prompt para datas especiais evangélicas."""
+    if index is None:
+        index, _ = _load_biblia_index()
+    if usados is None:
+        usados = set(_load_json_list(HISTORICO_PATH))
+
+    week_dates = get_week_dates(semana_iso)
+    special_by_day: dict[int, dict] = {}
+    default_animo_themes = {
+        1: "coragem",
+        2: "propósito",
+        3: "perseverança",
+        4: "gratidão",
+        5: "confiança nos planos de Deus",
+        6: "recomeço",
+        7: "consolo",
+    }
+    contexto_lines: list[str] = []
+    special_prompt_lines: list[str] = []
+    animo_theme_lines: list[str] = []
+
+    for i in range(1, 8):
+        dt_i = week_dates[i]
+        dt_br_full = dt_i.strftime("%d/%m/%Y")
+        w_ctx = get_weekly_context(i)
+        sp = get_special_date_for_day(dt_i)
+        if sp:
+            special_by_day[i] = sp
+            sugestoes_ineditas: list[str] = []
+            for lv, cp, vr in sp["referencias_sugeridas"]:
+                hit = buscar_versiculo_ntlh(lv, cp, vr, index=index)
+                if hit and hit["referencia"] not in usados and not hit["texto"][0].islower():
+                    sugestoes_ineditas.append(f"{hit['livro']} {hit['capitulo']}:{hit['versiculo']}")
+            sugestoes_txt = (
+                ", ".join(sugestoes_ineditas[:8])
+                if sugestoes_ineditas
+                else sp["referencias_classicas"]
+            )
+            contexto_lines.append(
+                f"- dia_{i} ({w_ctx['dia_nome']}, {dt_br_full}) -> [DATA ESPECIAL EVANGÉLICA: {sp['nome']}] "
+                f"Foco obrigatório nos 4 horários: {sp['foco_biblico']} "
+                f"Restrições: {sp['restricoes_doutrinarias']} "
+                f"Sugestões NTLH inéditas: {sugestoes_txt}."
+            )
+            special_prompt_lines.append(
+                f"- No dia_{i} ({sp['data_br']} - {sp['nome']}, {dt_br_full}), TODOS os 4 conteúdos "
+                f"(`devocional_manha`, `versiculo_dia`, `palavra_animo` e `devocional_noite`) DEVEM celebrar e "
+                f"refletir o tema desta data especial com foco 100% bíblico e evangélico: {sp['foco_biblico']} "
+                f"({sp['restricoes_doutrinarias']}) Sugestões de referências NTLH ainda não usadas "
+                f"(escolha 4 distintas entre estas ou outras passagens temáticas inéditas): {sugestoes_txt}."
+            )
+            animo_theme_lines.append(f"- dia_{i} ({sp['data_br']} - {sp['nome']}): {sp['tema_palavra_animo']}")
+        else:
+            contexto_lines.append(f"- dia_{i} ({dt_br_full}) -> {w_ctx['prompt_bloco']}")
+            animo_theme_lines.append(f"- dia_{i}: {default_animo_themes[i]}")
+
+    bloco_datas_especiais = ""
+    if special_prompt_lines:
+        bloco_datas_especiais = (
+            "\nDATAS ESPECIAIS CRISTÃS EVANGÉLICAS NESTA SEMANA (PRIORIDADE MÁXIMA — OBRIGATÓRIO CUMPRIR):\n"
+            + "\n".join(special_prompt_lines)
+            + "\n"
+        )
+
+    return {
+        "week_dates": week_dates,
+        "special_by_day": special_by_day,
+        "contexto_semanal_prompt": "\n".join(contexto_lines),
+        "animo_themes_prompt": "\n".join(animo_theme_lines),
+        "bloco_datas_especiais": bloco_datas_especiais,
+    }
+
+
 def generate_weekly_batch(
     output_path: Path, force: bool = False, semana_iso: str | None = None
 ) -> dict:
@@ -347,31 +936,35 @@ def generate_weekly_batch(
     proibidos_titulos_str = (
         " | ".join(historico_devocionais[-500:]) if historico_devocionais else "nenhum"
     )
-    contexto_semanal_prompt = "\n".join(
-        f"- dia_{i} -> {get_weekly_context(i)['prompt_bloco']}" for i in range(1, 8)
-    )
 
-    prompt = f"""Crie o conteúdo semanal completo para 7 dias ("dia_1" = Segunda-feira até "dia_7" = Domingo) na grade oficial de 4 horários diários (07:00, 08:00, 15:00, 20:30).
+    cal_ctx = build_special_dates_prompt_context(semana_atual, index=index, usados=usados)
+    week_dates = cal_ctx["week_dates"]
+    special_by_day = cal_ctx["special_by_day"]
+    contexto_semanal_prompt = cal_ctx["contexto_semanal_prompt"]
+    animo_themes_prompt = cal_ctx["animo_themes_prompt"]
+    bloco_datas_especiais = cal_ctx["bloco_datas_especiais"]
+    if special_by_day:
+        print(
+            "[Calendário Evangélico] Datas especiais detectadas em "
+            f"{semana_atual}: "
+            + ", ".join(f"dia_{k} ({v['data_br']} - {v['nome']})" for k, v in special_by_day.items())
+        )
 
-INTELIGÊNCIA DE CONTEXTO SEMANAL (OBRIGATÓRIO ADAPTAR CADA DIA AO SEU MOMENTO REAL DA SEMANA):
+    prompt = f"""Crie o conteúdo semanal completo para 7 dias ("dia_1" = Segunda-feira até "dia_7" = Domingo, semana {semana_atual}) na grade oficial de 4 horários diários (07:00, 08:00, 15:00, 20:30).
+
+INTELIGÊNCIA DE CONTEXTO SEMANAL (OBRIGATÓRIO ADAPTAR CADA DIA AO SEU MOMENTO REAL DA SEMANA E À SUA DATA):
 {contexto_semanal_prompt}
-
+{bloco_datas_especiais}
 REGRAS ESTRITAS NA ESCOLHA DOS VERSÍCULOS:
 - Escolha referências bíblicas **autoexplicativas, edificantes e de impacto imediato** (promessas de Deus, palavras de Jesus, consolo, sabedoria, fé e esperança).
-- PROIBIDO escolher versículos narrativos isolados ou que comecem no meio de uma frase.
+- PROIBIDO escolher versículos narrativos isolados ou que comecem no meio de uma frase (letra minúscula na NTLH).
 - PROIBIDO repetir qualquer referência desta lista já usada: [{proibidos_str}]
 - PROIBIDO repetir ou parafrasear qualquer título/abordagem devocional desta lista já usada: [{proibidos_titulos_str}]
 - Escolha versículos entre 55 e 210 caracteres.
 - NÃO use emojis dentro dos textos dos cards/slides.
 
 Temas obrigatórios para o bloco `palavra_animo` (15:00) ao longo dos 7 dias (sempre colocando Deus e Jesus Cristo como a resposta, nunca autoajuda secular):
-- dia_1: coragem
-- dia_2: propósito
-- dia_3: perseverança
-- dia_4: gratidão
-- dia_5: confiança nos planos de Deus
-- dia_6: recomeço
-- dia_7: consolo
+{animo_themes_prompt}
 
 Para cada dia ("dia_1" a "dia_7"), retorne exatamente:
 {{
@@ -424,7 +1017,9 @@ Retorne um JSON com a chave raiz "dias" contendo "dia_1" a "dia_7".
     else:
         raise ValueError(f"Formato inesperado do Gemini: chaves={list(data.keys())}")
 
-    def _pick_valid_verse(bloco: dict) -> dict:
+    def _pick_valid_verse(
+        bloco: dict, thematic_fallbacks: list[tuple[str, int, int]] | None = None
+    ) -> dict:
         try:
             hit = buscar_versiculo_ntlh(
                 str(bloco.get("livro", "")),
@@ -441,6 +1036,17 @@ Retorne um JSON com a chave raiz "dias" contendo "dia_1" a "dia_7".
                 return hit
         except Exception:
             pass
+
+        if thematic_fallbacks:
+            for lv, cp, vr in thematic_fallbacks:
+                hit = buscar_versiculo_ntlh(lv, cp, vr, index=index)
+                if (
+                    hit
+                    and hit["referencia"] not in usados
+                    and not hit["texto"][0].islower()
+                ):
+                    usados.add(hit["referencia"])
+                    return hit
 
         for lv, cp, vr in FALLBACK_CURADO:
             hit = buscar_versiculo_ntlh(lv, cp, vr, index=index)
@@ -483,8 +1089,13 @@ Retorne um JSON com a chave raiz "dias" contendo "dia_1" a "dia_7".
     for idx in range(1, 8):
         key = f"dia_{idx}"
         d = dias[key]
+        sp_day = special_by_day.get(idx)
+        sp_fallbacks = sp_day["referencias_sugeridas"] if sp_day else None
+        d["data_calendario"] = week_dates[idx].isoformat()
+        if sp_day:
+            d["data_especial"] = sp_day["nome"]
 
-        v_manha = _pick_valid_verse(d["devocional_manha"])
+        v_manha = _pick_valid_verse(d["devocional_manha"], thematic_fallbacks=sp_fallbacks)
         d["devocional_manha"]["slide_1_texto"] = v_manha["texto"]
         d["devocional_manha"]["referencia_biblica"] = v_manha["referencia"]
         d["devocional_manha"]["estilo_visual"] = (
@@ -496,7 +1107,7 @@ Retorne um JSON com a chave raiz "dias" contendo "dia_1" a "dia_7".
             titulos_vistos.add(_norm(titulo_m))
             novos_titulos.append(titulo_m)
 
-        v_dia = _pick_valid_verse(d["versiculo_dia"])
+        v_dia = _pick_valid_verse(d["versiculo_dia"], thematic_fallbacks=sp_fallbacks)
         d["versiculo_dia"]["texto_card"] = v_dia["texto"]
         d["versiculo_dia"]["referencia_biblica"] = v_dia["referencia"]
         d["versiculo_dia"]["estilo_visual"] = (
@@ -504,7 +1115,7 @@ Retorne um JSON com a chave raiz "dias" contendo "dia_1" a "dia_7".
         )
         novas_refs.append(v_dia["referencia"])
 
-        v_animo = _pick_valid_verse(d["palavra_animo"])
+        v_animo = _pick_valid_verse(d["palavra_animo"], thematic_fallbacks=sp_fallbacks)
         d["palavra_animo"]["versiculo_ancora"] = v_animo["texto"]
         d["palavra_animo"]["referencia_ancora"] = v_animo["referencia"]
         d["palavra_animo"]["estilo_papel"] = (
@@ -515,7 +1126,7 @@ Retorne um JSON com a chave raiz "dias" contendo "dia_1" a "dia_7".
             d["palavra_animo"]["legenda"] = d["palavra_animo"]["legenda"].rstrip() + cta_animo
         novas_refs.append(v_animo["referencia"])
 
-        v_noite = _pick_valid_verse(d["devocional_noite"])
+        v_noite = _pick_valid_verse(d["devocional_noite"], thematic_fallbacks=sp_fallbacks)
         d["devocional_noite"]["slide_1_texto"] = v_noite["texto"]
         d["devocional_noite"]["referencia_biblica"] = v_noite["referencia"]
         d["devocional_noite"]["estilo_visual"] = (
